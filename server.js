@@ -2236,10 +2236,19 @@ app.get('/api/crawls/:id/export-section/:section', (req, res) => {
       data = (lnk.mostLinked || []).map(l => ({ URL: l.url, 'Inbound Links': l.inboundLinks }));
       sheetName = 'Internal Links';
       break;
-    case 'headings':
-      data = mapped.filter(p => p.statusCode < 300).map(p => ({ URL: p.url, 'H1 Count': p.h1Count || 0, 'H1 Tags': (p.h1 || []).join(' | '), 'H2 Count': p.h2Count || 0 }));
+    case 'headings': {
+      const hPages = mapped.filter(p => p.statusCode >= 200 && p.statusCode < 300);
+      // How many pages carry each H1 text (case/whitespace-insensitive)
+      const h1Key = h => String(h || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const h1Uses = new Map();
+      for (const p of hPages) for (const k of new Set((p.h1 || []).map(h1Key).filter(Boolean))) h1Uses.set(k, (h1Uses.get(k) || 0) + 1);
+      data = hPages.map(p => {
+        const shared = Math.max(0, ...(p.h1 || []).map(h => h1Uses.get(h1Key(h)) || 0));
+        return { URL: p.url, 'H1 Count': p.h1Count || 0, 'H1 Tags': (p.h1 || []).join(' | '), 'H2 Count': p.h2Count || 0, 'Duplicate H1': shared > 1 ? 'Yes' : 'No', 'Pages Sharing This H1': shared > 1 ? shared : '' };
+      });
       sheetName = 'Headings';
       break;
+    }
     case 'url-quality': {
       const uq = analysis.urlQualityReport || {};
       const src = l => (l || []).map(s => s.from + (s.anchor ? ` (anchor: ${s.anchor})` : '')).join(' | ');

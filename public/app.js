@@ -5280,11 +5280,26 @@ function _renderHD() {
   const inv = (pagesData || [])
     .filter(p => p.status_code >= 200 && p.status_code < 300 && (p.h1_count || 0) > 0)
     .map(p => { let h1; try { h1 = JSON.parse(p.h1 || '[]'); } catch { h1 = []; } return { url: p.url, h1, h1Count: p.h1_count || 0 }; });
+  // Duplicate H1s: the same H1 text (case/whitespace-insensitive) on 2+ pages.
+  const h1Groups = new Map();
+  for (const p of inv) {
+    const seen = new Set();
+    for (const h of p.h1) {
+      const key = String(h || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      if (!h1Groups.has(key)) h1Groups.set(key, { h1: String(h).replace(/\s+/g, ' ').trim(), urls: [] });
+      h1Groups.get(key).urls.push(p.url);
+    }
+  }
+  const dupH1 = [...h1Groups.values()].filter(g => g.urls.length > 1).sort((x, y) => y.urls.length - x.urls.length);
+  const dupH1Pages = new Set(dupH1.flatMap(g => g.urls)).size;
   let html = `<div class="stats-grid">
     ${cb('all', 'Total Pages', r.total, '')}
     ${cb('withH1', 'Pages with H1', inv.length, 'success')}
     ${cb('missingH1', 'Missing H1', r.missingH1.length, r.missingH1.length > 0 ? 'danger' : 'success')}
     ${cb('multipleH1', 'Multiple H1s', r.multipleH1.length, r.multipleH1.length > 0 ? 'warning' : 'success')}
+    ${cb('dupH1', 'Duplicate H1', dupH1Pages, dupH1Pages > 0 ? 'warning' : 'success')}
     ${cb('missingH2', 'Missing H2', r.missingH2.length, r.missingH2.length > 0 ? 'warning' : 'success')}
   </div>`;
   if (f === 'all' || f === 'withH1') {
@@ -5295,6 +5310,13 @@ function _renderHD() {
   }
   if (f === 'all' || f === 'multipleH1') {
     if (r.multipleH1.length > 0) html += `<div class="section-card" style="border-left:4px solid var(--warning)"><h3>Multiple H1s (${r.multipleH1.length})</h3><table><thead><tr><th style="width:48px;text-align:right">#</th><th>URL</th><th>H1 Count</th><th>H1 Tags</th></tr></thead><tbody>${r.multipleH1.slice(0,500).map((p,i)=>`<tr><td style="text-align:right;color:var(--text-muted)">${i+1}</td><td>${urlLink(p.url)}</td><td>${p.h1Count}</td><td style="font-size:12px">${(p.h1||[]).map(h=>esc(h)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  if (f === 'all' || f === 'dupH1') {
+    if (dupH1.length > 0) {
+      html += `<div class="section-card" style="border-left:4px solid var(--warning)"><h3>Duplicate H1 (${dupH1Pages} pages in ${dupH1.length} groups)</h3>`;
+      for (const d of dupH1.slice(0,50)) html += `<div style="margin-bottom:16px;padding:12px;background:var(--bg-hover);border-radius:8px"><strong style="color:var(--text-muted)">"${esc(truncate(d.h1,80))}"</strong> <span class="badge badge-warning">${d.urls.length}x</span><table style="margin-top:8px"><tbody>${d.urls.map(u=>`<tr><td>${urlLink(u)}</td></tr>`).join('')}</tbody></table></div>`;
+      html += `</div>`;
+    } else if (f === 'dupH1') html += `<div class="section-card" style="border-left:4px solid var(--success)"><p style="color:var(--text-muted);margin:0">No two pages share the same H1.</p></div>`;
   }
   if (f === 'all' || f === 'missingH2') {
     if (r.missingH2.length > 0) html += `<div class="section-card" style="border-left:4px solid var(--warning)"><h3>Missing H2 (${r.missingH2.length})</h3><table><thead><tr><th style="width:48px;text-align:right">#</th><th>URL</th><th>H1 Count</th></tr></thead><tbody>${r.missingH2.slice(0,500).map((p,i)=>`<tr><td style="text-align:right;color:var(--text-muted)">${i+1}</td><td>${urlLink(p.url)}</td><td>${p.h1Count}</td></tr>`).join('')}</tbody></table></div>`;
