@@ -1192,14 +1192,14 @@ app.get('/api/crawls/:id/external-links/export/:format', (req, res) => {
   res.status(400).send('Unsupported format');
 });
 
-async function probeExternalUrl(url) {
+async function probeExternalUrl(url, opts = {}) {
   // HEAD first (cheap). Fall back to GET only when HEAD is explicitly
   // disallowed (405/501) or the HEAD failed for a NON-timeout reason —
   // a HEAD timeout almost always means a slow server where GET would
   // time out too, so retrying just doubles the wall-clock for no gain.
   const TIMEOUT = 8000;
   const headers = {
-    'User-Agent': 'Mozilla/5.0 (compatible; ConvertaSEO-LinkChecker/1.0; +https://seo.converta.ro)',
+    'User-Agent': opts.userAgent || 'Mozilla/5.0 (compatible; ConvertaSEO-LinkChecker/1.0; +https://seo.converta.ro)',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'Accept-Language': 'en-US,en;q=0.5'
   };
@@ -1212,7 +1212,9 @@ async function probeExternalUrl(url) {
     return fn(ac.signal).finally(() => clearTimeout(t));
   };
   const common = (signal) => ({ timeout: TIMEOUT, maxRedirects: 5, validateStatus: () => true, signal, headers });
-  const isTimeout = (e) => e && (e.code === 'ECONNABORTED' || e.code === 'ERR_CANCELED' || /timeout/i.test(e.message || ''));
+  // ETIMEDOUT = the TCP connect itself was dropped (typical of a rate-limit
+  // firewall). A GET retry would be dropped too and only deepens the ban.
+  const isTimeout = (e) => e && (e.code === 'ECONNABORTED' || e.code === 'ERR_CANCELED' || e.code === 'ETIMEDOUT' || /timeout|ETIMEDOUT/i.test(e.message || ''));
 
   try {
     const head = await reqWithDeadline((signal) => axios.head(url, common(signal)));
@@ -1223,7 +1225,7 @@ async function probeExternalUrl(url) {
     }
     return { status: head.status };
   } catch (e) {
-    if (isTimeout(e)) return { status: null, error: 'timeout' };
+    if (isTimeout(e)) return { status: null, error: e.code === 'ETIMEDOUT' ? 'ETIMEDOUT' : 'timeout' };
     // Non-timeout HEAD failure (server refuses HEAD, connection reset):
     // one GET attempt.
     try {
@@ -1242,7 +1244,7 @@ async function probeExternalUrl(url) {
 // links and image assets run as separate jobs with separate caches.
 const urlCheckers = new Map();   // `${crawlId}:${kind}` → state
 
-function startUrlChecker(crawlId, kind, items, force) {
+function startUrlChecker(crawlId, kind, items, force, opts = {}) {
   const key = `${crawlId}:${kind}`;
   const cachePrefix = kind === 'assets' ? 'asset-status:' : 'external-status:';
   let state = urlCheckers.get(key);
@@ -1250,7 +1252,9 @@ function startUrlChecker(crawlId, kind, items, force) {
 
   const targets = items
     .map(i => i.href)
-    .filter(h => force || db.kvGet(cachePrefix + h) == null);
+    // Re-probe anything that never produced an HTTP status (timeouts,
+    // connection drops) — those are usually transient, not a real verdict.
+    .filter(h => force || db.kvGet(cachePrefix + h)?.status == null);
 
   state = { running: true, total: targets.length, done: 0, listeners: new Set() };
   urlCheckers.set(key, state);
@@ -1275,10 +1279,34 @@ function startUrlChecker(crawlId, kind, items, force) {
 
   const CONCURRENCY = 30;
   const queue = targets.slice();
+
+  // Per-host politeness. All image assets usually live on the crawled host,
+  // so 30 parallel probes look like a flood: shared-host firewalls silently
+  // drop the connections (ETIMEDOUT) and temp-ban the IP. Space request
+  // *starts* per host, and stop probing a host once it goes dark.
+  const HOST_DELAY = Math.max(opts.hostDelay || 0, 250);
+  const HOST_FAIL_LIMIT = 6;
+  const hosts = new Map();   // hostname → { next, fails, blocked }
+  const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+  const hostState = (h) => { let st = hosts.get(h); if (!st) { st = { next: 0, fails: 0, blocked: false }; hosts.set(h, st); } return st; };
+  const isConnFailure = (r) => r.status == null && /timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH/i.test(r.error || '');
+
   const worker = async () => {
     while (queue.length && state.running) {
       const url = queue.shift();
-      const result = await probeExternalUrl(url);
+      const hs = hostState(hostOf(url));
+      let result;
+      if (hs.blocked) {
+        result = { status: null, error: 'host-blocked' };
+      } else {
+        const now = Date.now();
+        const slot = Math.max(now, hs.next);
+        hs.next = slot + HOST_DELAY;
+        if (slot > now) await new Promise(r => setTimeout(r, slot - now));
+        result = hs.blocked ? { status: null, error: 'host-blocked' } : await probeExternalUrl(url, opts);
+        if (isConnFailure(result)) { if (++hs.fails >= HOST_FAIL_LIMIT) hs.blocked = true; }
+        else if (result.error !== 'host-blocked') hs.fails = 0;
+      }
       const checkedAt = new Date().toISOString();
       try { db.kvSet(cachePrefix + url, { ...result, checkedAt }); } catch (e) { /* db hiccup */ }
       state.done++;
@@ -1325,7 +1353,14 @@ app.post('/api/crawls/:id/external-links/check', (req, res) => {
 app.post('/api/crawls/:id/image-assets/check', (req, res) => {
   const items = collectImageAssets(req.params.id);
   if (!items) return res.status(404).json({ error: 'Crawl not found / no pages' });
-  const state = startUrlChecker(req.params.id, 'assets', items, !!req.body?.force);
+  // Probe at the crawl's own pace and with its user agent — the settings
+  // that got the pages through the host's firewall.
+  let cfg = {};
+  try { cfg = JSON.parse(db.getCrawl(req.params.id)?.config || '{}') || {}; } catch { /* legacy row */ }
+  const state = startUrlChecker(req.params.id, 'assets', items, !!req.body?.force, {
+    hostDelay: parseInt(cfg.requestDelay) || 0,
+    userAgent: cfg.userAgent || undefined
+  });
   streamCheckerResponse(state, res);
 });
 

@@ -1757,7 +1757,10 @@ function _renderImagesUI() {
 
   if (_imgAssetsData && Array.isArray(_imgAssetsData.items)) {
     const fromImg = _imgAssetsData.items.filter(i => i.fromImg);
-    const ok = (i) => i.status >= 200 && i.status < 300;
+    // Images whose status could not be fetched (host timed out / blocked the
+    // checker) are NOT treated as broken: keep them in the alt report, and
+    // only drop the ones that verifiably returned an error status.
+    const ok = (i) => i.status == null || (i.status >= 200 && i.status < 300);
     const broken4xx = fromImg.filter(i => i.status >= 400 && i.status < 500);
     const okImgs = fromImg.filter(ok);
 
@@ -1845,7 +1848,9 @@ async function loadBrokenImages() {
     // so the top scorecards switch from analyzer-fallback counts to the
     // status-filtered (2xx only) counts + Broken (4xx) tile.
     _renderImagesUI();
-    const unchecked = (_imgAssetsData.items || []).filter(i => i.status == null && !i.error).length;
+    // Items with an error but no HTTP status (timeouts) count as unchecked:
+    // the server re-probes them, throttled, on the next visit.
+    const unchecked = (_imgAssetsData.items || []).filter(i => i.status == null).length;
     if (unchecked > 0 && !_imgAssetsChecking) startImageAssetCheck();
   } catch (e) {
     wrap.innerHTML = `<div class="section-card"><p style="color:var(--danger)">Failed to load image references: ${esc(e.message)}</p></div>`;
@@ -1856,7 +1861,14 @@ function renderBrokenImages() {
   const wrap = document.getElementById('brokenImagesSection');
   if (!wrap || !_imgAssetsData) return;
   const items = _imgAssetsData.items || [];
-  const broken = items.filter(i => i.error || (i.status != null && i.status >= 400));
+  const isConnErr = (i) => i.status == null && /timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|host-blocked/i.test(i.error || '');
+  const unreachable = items.filter(isConnErr);
+  const broken = items.filter(i => !isConnErr(i) && (i.error || (i.status != null && i.status >= 400)));
+  const verified = items.filter(i => i.status != null).length;
+  const unreachableNote = unreachable.length > 0 && !_imgAssetsChecking
+    ? `<div style="margin-bottom:12px;padding:12px 14px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid var(--warning);font-size:13px">
+        <strong>${unreachable.length.toLocaleString()} image${unreachable.length === 1 ? '' : 's'} could not be checked</strong> — the host stopped answering the checker (connection timed out). This is the site's firewall rate-limiting our server, not broken images, so they are not counted as broken and stay in the alt-text report. Such blocks usually lift after 30–60 minutes: click <em>Re-check images</em> then.
+      </div>` : '';
   const statusCell = (i) => {
     if (i.error && i.status == null) return `<span class="badge badge-danger" title="${esc(i.error)}">${esc(i.error)}</span>`;
     if (i.status == null) return '<span class="badge" style="background:var(--bg-hover);color:var(--text-muted)">—</span>';
@@ -1875,10 +1887,11 @@ function renderBrokenImages() {
 
   wrap.innerHTML = `
     <div class="section-card">
-      <h3>Broken image references (${broken.length.toLocaleString()} of ${items.length.toLocaleString()} checked${_imgAssetsChecking ? ' — scanning…' : ''})</h3>
+      <h3>Broken image references (${broken.length.toLocaleString()} of ${verified.toLocaleString()} checked${_imgAssetsChecking ? ' — scanning…' : ''})</h3>
       <div id="imgAssetsProgress" style="display:${_imgAssetsChecking ? 'block' : 'none'};margin-bottom:10px"></div>
+      ${unreachableNote}
       ${broken.length === 0
-        ? `<p style="color:var(--text-muted);padding:6px 0">${_imgAssetsChecking ? 'Checking image URLs…' : 'No broken image references found. 🎉'}</p>`
+        ? `<p style="color:var(--text-muted);padding:6px 0">${_imgAssetsChecking ? 'Checking image URLs…' : (unreachable.length > 0 ? 'No broken images among the ' + verified.toLocaleString() + ' that could be checked.' : 'No broken image references found. 🎉')}</p>`
         : `<table>
             <thead><tr><th>Image URL</th><th style="text-align:center">Status</th><th style="text-align:center">Used on</th><th>Top source pages</th></tr></thead>
             <tbody>${rows}</tbody>
@@ -1938,7 +1951,7 @@ async function startImageAssetCheck(force) {
     if (p) p.innerHTML = `<div style="color:var(--danger);font-size:12px">Check failed: ${esc(e.message)}</div>`;
   } finally {
     _imgAssetsChecking = false;
-    renderBrokenImages();
+    _renderImagesUI();
   }
 }
 
