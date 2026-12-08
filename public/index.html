@@ -14,12 +14,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>SEO Audit Crawler - Converta.ro</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🔍</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d6bf5'/><stop offset='1' stop-color='%234338ca'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><circle cx='14.5' cy='14.5' r='5.5' fill='none' stroke='white' stroke-width='2.4'/><path d='M19 19l4.5 4.5' stroke='white' stroke-width='2.4' stroke-linecap='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <nav class="sidebar" id="sidebar">
     <div class="sidebar-header">
+      <span class="brand-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="4.2"/><path d="M10.4 10.4L13.5 13.5"/></svg></span>
       <h1>SEO Crawler</h1>
       <span class="version">v2.0</span>
     </div>
@@ -237,7 +241,7 @@
   <main class="main-content">
     <!-- Top bar -->
     <div class="topbar">
-      <button class="menu-toggle" id="menuToggle">☰</button>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
       <div class="crawl-input-bar" id="crawlBar">
         <div class="mode-toggle" id="modeToggle" role="tablist" aria-label="Crawl mode">
           <button type="button" class="mode-pill active" data-mode="spider" role="tab" aria-selected="true">Spider</button>
@@ -263,18 +267,18 @@
           <span>Settings</span>
         </button>
         <div class="settings-dropdown" id="settingsDropdown">
-          <div class="setting-row" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
-            <span style="font-weight:600">Theme</span>
-            <select id="themeSelect" style="padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+          <div class="setting-row">
+            <span>Theme</span>
+            <select id="themeSelect" class="setting-input">
               <option value="light">Light</option>
               <option value="dark">Dark</option>
             </select>
           </div>
-          <div class="setting-row" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
-            <span style="font-weight:600">Save Project</span>
+          <div class="setting-row" style="border-bottom:none">
+            <span>Save project</span>
             <label class="toggle"><input type="checkbox" id="optSaveProject"><span class="slider"></span></label>
           </div>
-          <p style="font-size:11px;color:var(--text-muted);margin:-8px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--border)">Keep crawl history to track evolution over time</p>
+          <p class="setting-hint" style="padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--border)">Keep crawl history to track evolution over time</p>
           <h4>Crawl Settings</h4>
           <div class="setting-row">
             <span>Respect robots.txt</span>
@@ -282,30 +286,30 @@
           </div>
           <div class="setting-row">
             <span>Max Pages</span>
-            <input type="number" id="optMaxPages" value="5000" min="1" max="50000" style="width:80px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:right">
+            <input type="number" id="optMaxPages" value="5000" min="1" max="50000" class="setting-input num">
           </div>
           <div class="setting-row">
             <span>Max Depth</span>
-            <input type="number" id="optMaxDepth" value="30" min="1" max="100" style="width:80px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:right">
+            <input type="number" id="optMaxDepth" value="30" min="1" max="100" class="setting-input num">
           </div>
           <div class="setting-row">
             <span>Concurrency</span>
-            <input type="number" id="optConcurrency" value="5" min="1" max="20" style="width:80px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:right">
+            <input type="number" id="optConcurrency" value="5" min="1" max="20" class="setting-input num">
           </div>
           <div class="setting-row">
             <span>Delay between requests (ms)</span>
-            <input type="number" id="optRequestDelay" value="0" min="0" max="10000" step="100" style="width:80px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;text-align:right">
+            <input type="number" id="optRequestDelay" value="0" min="0" max="10000" step="100" class="setting-input num">
           </div>
-          <p style="font-size:11px;color:var(--text-muted);margin:-8px 0 12px">Slows the crawl to avoid rate-limit bans on protected hosts. Enter a single number, e.g. 800, if a site returns only errors.</p>
+          <p class="setting-hint">Slows the crawl to avoid rate-limit bans on protected hosts. Enter a single number, e.g. 800, if a site returns only errors.</p>
           <div class="setting-row">
             <span>Crawl as</span>
-            <select id="optBotPreset" style="max-width:180px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+            <select id="optBotPreset" class="setting-input" style="max-width:180px">
               <option value="default">SEO Tool (default browser UA)</option>
             </select>
           </div>
           <div class="setting-row" id="customUaRow" style="display:none">
             <span>User Agent</span>
-            <input type="text" id="optUserAgent" placeholder="Custom UA string" style="width:140px;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+            <input type="text" id="optUserAgent" placeholder="Custom UA string" class="setting-input" style="width:140px">
           </div>
         </div>
       </div>
@@ -333,9 +337,9 @@
       <!-- Dashboard view -->
       <div class="view active" id="view-dashboard">
         <div class="empty-state" id="emptyState">
-          <div class="empty-icon">🔍</div>
+          <div class="empty-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11.5" cy="11.5" r="7"/><path d="M17 17l5.5 5.5"/></svg></div>
           <h2>Start an SEO Audit</h2>
-          <p>Enter a URL above to begin crawling and analyzing your website for SEO issues.</p>
+          <p>Enter a URL above to crawl a website and get a full technical, on-page and AI-readiness report.</p>
           <div class="features-grid">
             <div class="feature">
               <strong>Complete Crawl</strong>
@@ -446,7 +450,7 @@
                 <a href="#" data-format="xlsx">XLSX (All)</a>
                 <a href="#" data-format="json">JSON (All)</a>
                 <a href="#" data-format="pdf">📄 PDF Audit Report</a>
-                <a href="#" data-format="xlsx-filtered" style="border-top:1px solid rgba(255,255,255,0.1);margin-top:4px;padding-top:8px">📊 Export Filtered to Excel</a>
+                <a href="#" data-format="xlsx-filtered" style="border-top:1px solid var(--border);margin-top:4px;border-radius:0 0 6px 6px">📊 Export Filtered to Excel</a>
               </div>
             </div>
           </div>
@@ -627,7 +631,7 @@
       <div class="view" id="view-summary">
         <div class="view-header">
           <h2>SEO Audit Summary</h2>
-          <button id="downloadPdfBtn" class="btn btn-primary" style="background:var(--primary);color:#fff;border:none;padding:8px 20px;border-radius:8px;cursor:pointer;font-size:13px" onclick="if(currentCrawlId) window.open('/api/crawls/'+currentCrawlId+'/export-pdf','_blank'); else alert('No crawl data');">📄 Download PDF Report</button>
+          <button id="downloadPdfBtn" class="btn btn-primary" onclick="if(currentCrawlId) window.open('/api/crawls/'+currentCrawlId+'/export-pdf','_blank'); else alert('No crawl data');">📄 Download PDF Report</button>
         </div>
         <div id="summaryContent"></div>
       </div>

@@ -839,10 +839,13 @@ window.expandProject = async function(domain, card) {
 };
 
 function statCard(label, value, colorClass) {
+  // A zero count is not a problem: don't paint "0 errors" red or amber.
+  if ((colorClass === 'danger' || colorClass === 'warning') && Number(value) === 0) colorClass = '';
   return `<div class="stat-card"><div class="label">${label}</div><div class="value ${colorClass}">${value}</div></div>`;
 }
 
 function issueCountCard(count, label, color) {
+  if (Number(count) === 0) color = 'text';
   return `<div class="issue-count-card"><div class="count" style="color:var(--${color})">${count}</div><div class="label">${label}</div></div>`;
 }
 

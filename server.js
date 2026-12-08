@@ -66,7 +66,7 @@ function safeNext(value) {
 }
 
 app.get('/login', (req, res) => {
-  const error = req.query.error ? '<p style="color:#ef4444;margin-bottom:16px">Incorrect password</p>' : '';
+  const error = req.query.error ? '<p class="err" role="alert">Incorrect password. Try again.</p>' : '';
   const next = safeNext(req.query.next);
   // Escape the next value for safe HTML attribute embedding.
   const nextAttr = next.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -75,18 +75,34 @@ app.get('/login', (req, res) => {
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DMBJN5L872"><\/script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-DMBJN5L872');<\/script>
 <title>Login - SEO Audit Crawler</title>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{background:#0f1117;color:#e4e6ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
-.login-box{background:#1a1d27;border:1px solid #2a2e3d;border-radius:12px;padding:40px;width:100%;max-width:400px;text-align:center}
-h1{font-size:24px;margin-bottom:8px}p.sub{color:#8b8fa3;font-size:14px;margin-bottom:24px}
-input{width:100%;padding:12px 16px;background:#141620;border:1px solid #2a2e3d;border-radius:8px;color:#e4e6ef;font-size:15px;margin-bottom:16px;outline:none}
-input:focus{border-color:#6366f1}
-button{width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
-button:hover{background:#818cf8}</style></head><body>
-<div class="login-box">
-<h1>SEO Audit Crawler</h1><p class="sub">Enter password to access</p>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<style>
+:root{--bg:#f6f6f8;--card:#fff;--border:#e5e5ea;--border-strong:#d3d3db;--text:#16161a;--muted:#666672;--primary:#4f46e5;--primary-hover:#4338ca;--danger:#dc2626;--input:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0e;--card:#131317;--border:#25252d;--border-strong:#34343e;--text:#ececf1;--muted:#9898a5;--primary:#6366f1;--primary-hover:#7578f5;--danger:#f26b6b;--input:#0f0f13;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;
+background-image:radial-gradient(60rem 30rem at 50% -10%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 70%)}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 32px 32px;width:100%;max-width:380px;box-shadow:0 1px 2px rgba(16,16,26,.05),0 18px 44px -14px rgba(16,16,26,.18)}
+.mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(140deg,#6d6bf5,#4338ca);color:#fff;display:grid;place-items:center;margin-bottom:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(67,56,202,.35)}
+h1{font-size:20px;font-weight:650;letter-spacing:-.022em;margin-bottom:4px}
+p.sub{color:var(--muted);margin-bottom:24px}
+p.err{color:var(--danger);font-size:13px;font-weight:500;margin-bottom:14px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--danger) 9%,transparent);border:1px solid color-mix(in srgb,var(--danger) 22%,transparent)}
+label{display:block;font-size:13px;font-weight:550;margin-bottom:6px}
+input[type=password]{width:100%;height:42px;padding:0 14px;background:var(--input);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font:inherit;font-size:15px;margin-bottom:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=password]:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+button{width:100%;height:42px;background:var(--primary);color:#fff;border:none;border-radius:10px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px color-mix(in srgb,var(--primary) 45%,transparent);transition:background .12s}
+button:hover{background:var(--primary-hover)}
+button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
+.foot{margin-top:20px;font-size:12px;color:var(--muted);text-align:center}
+</style></head><body>
+<main class="login-box">
+<div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="7" cy="7" r="4.2"/><path d="M10.4 10.4L13.5 13.5"/></svg></div>
+<h1>SEO Audit Crawler</h1><p class="sub">Enter the password to continue.</p>
 ${error}
-<form method="POST" action="/login"><input type="hidden" name="next" value="${nextAttr}"><input type="password" name="password" placeholder="Password" autofocus required><button type="submit">Login</button></form>
-</div></body></html>`);
+<form method="POST" action="/login"><input type="hidden" name="next" value="${nextAttr}"><label for="pw">Password</label><input id="pw" type="password" name="password" placeholder="••••••••" autocomplete="current-password" autofocus required><button type="submit">Sign in</button></form>
+<p class="foot">Converta.ro</p>
+</main></body></html>`);
 });
 
 app.post('/login', express.urlencoded({ extended: false }), (req, res) => {
