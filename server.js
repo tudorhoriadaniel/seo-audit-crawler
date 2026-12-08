@@ -82,17 +82,17 @@ app.get('/login', (req, res) => {
 @media (prefers-color-scheme:dark){:root{--bg:#0b0b0e;--card:#131317;--border:#25252d;--border-strong:#34343e;--text:#ececf1;--muted:#9898a5;--primary:#6366f1;--primary-hover:#7578f5;--danger:#f26b6b;--input:#0f0f13;color-scheme:dark}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;
-background-image:radial-gradient(60rem 30rem at 50% -10%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 70%)}
-.login-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 32px 32px;width:100%;max-width:380px;box-shadow:0 1px 2px rgba(16,16,26,.05),0 18px 44px -14px rgba(16,16,26,.18)}
-.mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(140deg,#6d6bf5,#4338ca);color:#fff;display:grid;place-items:center;margin-bottom:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(67,56,202,.35)}
+background-image:radial-gradient(46rem 26rem at 12% 0,rgba(56,189,248,.22),transparent 70%),radial-gradient(46rem 28rem at 88% 8%,rgba(217,70,239,.2),transparent 70%),radial-gradient(50rem 30rem at 50% 105%,rgba(99,102,241,.22),transparent 70%)}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:36px 32px 32px;width:100%;max-width:380px;box-shadow:0 1px 2px rgba(16,16,26,.05),0 18px 44px -14px rgba(16,16,26,.18)}
+.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#38bdf8,#6366f1 45%,#d946ef);color:#fff;display:grid;place-items:center;margin-bottom:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 24px -10px rgba(124,58,237,.65)}
 h1{font-size:20px;font-weight:650;letter-spacing:-.022em;margin-bottom:4px}
 p.sub{color:var(--muted);margin-bottom:24px}
 p.err{color:var(--danger);font-size:13px;font-weight:500;margin-bottom:14px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--danger) 9%,transparent);border:1px solid color-mix(in srgb,var(--danger) 22%,transparent)}
 label{display:block;font-size:13px;font-weight:550;margin-bottom:6px}
-input[type=password]{width:100%;height:42px;padding:0 14px;background:var(--input);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font:inherit;font-size:15px;margin-bottom:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=password]{width:100%;height:42px;padding:0 14px;background:var(--input);border:1px solid var(--border-strong);border-radius:999px;color:var(--text);font:inherit;font-size:15px;margin-bottom:16px;outline:none;transition:border-color .15s,box-shadow .15s}
 input[type=password]:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
-button{width:100%;height:42px;background:var(--primary);color:#fff;border:none;border-radius:10px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 1px 2px color-mix(in srgb,var(--primary) 45%,transparent);transition:background .12s}
-button:hover{background:var(--primary-hover)}
+button{width:100%;height:42px;background:linear-gradient(135deg,#4f46e5,#7c3aed 55%,#c026d3);color:#fff;border:none;border-radius:999px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px -8px rgba(124,58,237,.7);transition:filter .12s}
+button:hover{filter:brightness(1.08)}
 button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
 .foot{margin-top:20px;font-size:12px;color:var(--muted);text-align:center}
 </style></head><body>
